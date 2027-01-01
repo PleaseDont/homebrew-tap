@@ -1,0 +1,28 @@
+name: Update casks
+
+on:
+  schedule:
+    # Check every 6 hours at 17 minutes past the hour (UTC).
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-casks
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Check upstream releases
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bump outdated casks
+        uses: LanikSJ/homebrew-bump-cask@v3
+        with:
+          token: ${{ secrets.BUMP_CASK_TOKEN }}
+          tap: ${{ github.repository }}
+          cask: "clashlite keeva"
+          livecheck: true
+          message: "Automated update of outdated casks."
