@@ -2,8 +2,8 @@ name: Update casks
 
 on:
   schedule:
-    # Check every 6 hours at 17 minutes past the hour (UTC).
-    - cron: "17 */6 * * *"
+    # Check every 8 hours at 20 minutes past the hour (UTC).
+    - cron: "20 */8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,3 +26,36 @@ jobs:
           cask: "clashlite keeva"
           livecheck: true
           message: "Automated update of outdated casks."
+
+      - name: Auto-merge update PRs
+        env:
+          GH_TOKEN: ${{ secrets.BUMP_CASK_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          export GH_REPO="$GITHUB_REPOSITORY"
+
+          gh pr list \
+            --state open \
+            --limit 100 \
+            --json number,author,headRefName,baseRefName,isDraft,autoMergeRequest \
+            --jq '.[] | [.number, .author.login, .headRefName, .baseRefName, .isDraft, (.autoMergeRequest != null)] | @tsv' |
+          while IFS=$'\t' read -r number author head base draft auto_merge; do
+            if [[ "$author" != "$REPO_OWNER" || "$base" != "main" || "$draft" != "false" || "$auto_merge" != "false" || "$head" != bump-* ]]; then
+              continue
+            fi
+            echo "Merging PR #$number ($head)"
+            merged=false
+            for attempt in 1 2 3 4 5; do
+              if gh pr merge "$number" --squash --delete-branch; then
+                merged=true
+                break
+              fi
+              echo "PR #$number is not immediately mergeable (attempt $attempt); retrying in 10 seconds."
+              sleep 10
+            done
+            if [[ "$merged" != "true" ]]; then
+              echo "Direct merge is blocked; enabling auto-merge to wait for branch requirements."
+              gh pr merge "$number" --auto --squash --delete-branch
+            fi
+          done
