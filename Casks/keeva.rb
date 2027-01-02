@@ -1,6 +1,6 @@
 cask "keeva" do
-  version "1.2.4"
-  sha256 "13db8dad1fa368f68c5b7e857a239e84305bad5da6bed59594042ca01252f11d"
+  version "1.2.5"
+  sha256 "29c0596f8f1d98e76c2443b6825f6c84743d67145659016476904e983ebd0f2a"
 
   url "https://github.com/iamdennisme/keeva/releases/download/v#{version}/Keeva-#{version}-macos-arm64.dmg"
   name "Keeva"
